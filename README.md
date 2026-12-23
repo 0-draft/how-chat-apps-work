@@ -21,13 +21,13 @@ You tap send. Under a second later the message is on someone else's phone, and a
 - **Try it**: two phones and a server you can break on purpose
 - **Real apps**: what LINE, WhatsApp, Signal, iMessage, Messenger, Telegram and Discord have published about their own systems
 
-Scroll on a desktop and the diagram follows the text. On a phone, step through it with the buttons. Every step is a link (`#overview-6`), so you can point someone at the exact moment you mean.
+Each diagram stays in place while you step through it with the buttons, the arrow keys, or by picking a step from the list. Colour means who is talking: A is green, B is pink, C is yellow, the app's servers are blue and other companies' services are grey. Every step is a link (`#overview-6`), so you can point someone at the exact moment you mean.
 
 ## How accurate is it
 
 The protocol in the diagrams is made up. It's a composite of what most chat apps do, with field names chosen to be readable rather than to match any one product.
 
-Claims about real apps are a different matter. Each one lives in [`src/lib/apps.ts`](src/lib/apps.ts) next to the primary source it came from, and a weekly job checks that those sources still resolve. If something is wrong or out of date, open an issue with a link to where the vendor says otherwise.
+Claims about real apps are a different matter. Each one lives in [`src/lib/apps.ts`](src/lib/apps.ts) next to the primary source it came from, and describes those apps as of 22 November 2026.
 
 ## Running it
 
@@ -40,9 +40,9 @@ npm run dev
 
 ## How it's built
 
-[Astro](https://astro.build) renders every diagram to SVG at build time, so the page reads fine with JavaScript off. A small custom element, [`<seq-player>`](src/scripts/seq-player.ts), adds the stepping. The simulator is a [Svelte](https://svelte.dev) island on top of a [pure reducer](src/lib/sim/model.ts). English and Japanese share the same step data; each string is stored as `{ en, ja }`, and the tests fail if one language is missing or the two drift apart in structure.
+[Astro](https://astro.build) renders every diagram to SVG at build time, so with JavaScript off the page still shows every diagram and every step's text. A small custom element, [`<seq-player>`](src/scripts/seq-player.ts), folds the steps down to a list and adds the stepping. The simulator is a [Svelte](https://svelte.dev) island on top of a [pure reducer](src/lib/sim/model.ts). English and Japanese share the same step data; each string is stored as `{ en, ja }`, and the tests fail if one language is missing or the two drift apart in structure.
 
-Type is set in Literata, Schibsted Grotesk and Martian Mono, with Zen Kaku Gothic New and Shippori Mincho B1 for Japanese.
+Both languages are set in M PLUS Rounded 1c, with Martian Mono for code.
 
 ## License
 
