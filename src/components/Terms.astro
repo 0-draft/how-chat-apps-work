@@ -1,0 +1,26 @@
+---
+import { type Lang, tr } from "../i18n/ui";
+import type { SequenceId } from "../lib/sequences";
+import { terms } from "../lib/terms";
+
+interface Props {
+  seq: SequenceId;
+  lang: Lang;
+}
+
+const { seq, lang } = Astro.props;
+---
+
+<aside class="terms" aria-labelledby={`${seq}-terms`}>
+  <h3 id={`${seq}-terms`}>{tr(lang, "terms")}</h3>
+  <dl>
+    {
+      terms[seq].map((w) => (
+        <div>
+          <dt>{w.word[lang]}</dt>
+          <dd>{w.meaning[lang]}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</aside>

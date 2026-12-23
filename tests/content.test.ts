@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { apps, mls } from "../src/lib/apps";
 import { sequences } from "../src/lib/sequences";
+import { terms } from "../src/lib/terms";
 
 const ROOT = join(import.meta.dirname, "../src/content/chapters");
 
@@ -43,6 +44,20 @@ describe("chapters", () => {
           expect(Number(n)).toBeGreaterThanOrEqual(1);
           expect(Number(n)).toBeLessThanOrEqual(seq.steps.length);
         }
+      }
+    }
+  });
+});
+
+describe("terms", () => {
+  it("explains words for every sequence, in both languages", () => {
+    expect(Object.keys(terms).sort()).toEqual(Object.keys(sequences).sort());
+    for (const list of Object.values(terms)) {
+      expect(list.length).toBeGreaterThan(0);
+      for (const v of list.flatMap((w) => [w.word, w.meaning])) {
+        expect(v.en.trim()).not.toBe("");
+        expect(v.ja.trim()).not.toBe("");
+        expect(v.en).not.toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
       }
     }
   });

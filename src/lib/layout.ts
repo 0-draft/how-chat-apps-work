@@ -1,10 +1,10 @@
 import type { Sequence } from "./sequences/types";
 
-export const COL_W = 128;
+export const COL_W = 140;
 export const HEAD_H = 60;
 export const ROW_H = 44;
 export const PAD = 20;
-export const SELF_LABEL_W = 96;
+export const SELF_LABEL_W = 104;
 
 export interface ArrowGeom {
   x1: number;
@@ -44,4 +44,19 @@ export function layout(seq: Sequence): Layout {
     columns,
     arrows,
   };
+}
+
+const NARROW = /[\s.,:;'"|!()[\]ijlrtf1]/;
+const FULL = /[…\u2e80-\u9fff\uff00-\uffef]/;
+
+/** Rough text width, so bubbles can be sized at build time. Errs on the wide side. */
+export function textWidth(text: string, size: number): number {
+  let em = 0;
+  for (const ch of text) {
+    if (FULL.test(ch)) em += 1;
+    else if (NARROW.test(ch)) em += 0.42;
+    else if (/[A-Z_=→≥MWmw]/.test(ch)) em += 0.74;
+    else em += 0.6;
+  }
+  return em * size;
 }

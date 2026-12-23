@@ -1,7 +1,8 @@
 ---
 import { type Lang, pick, tr } from "../i18n/ui";
-import { COL_W, layout, PAD } from "../lib/layout";
+import { COL_W, layout, PAD, ROW_H, textWidth } from "../lib/layout";
 import type { Sequence } from "../lib/sequences/types";
+import { speaker } from "../lib/speaker";
 
 interface Props {
   seq: Sequence;
@@ -11,14 +12,28 @@ interface Props {
 const { seq, lang } = Astro.props;
 const geo = layout(seq);
 const BOX_H = 44;
-const boxW = COL_W - 16;
-const markers = ["request", "response", "push", "self"] as const;
+const BUBBLE_H = 18;
+const LABEL = 11.5;
+const boxW = COL_W - 8;
 const titleId = `${seq.id}-svg-title`;
 const descId = `${seq.id}-svg-desc`;
 const names = seq.actors.map((a) => a.name[lang]).join(", ");
 const headH = PAD + BOX_H + 10;
 const bodyH = geo.height - headH;
-const cap = `--natural:${geo.width}px`;
+const cap = `--natural:${geo.width}px;--ratio:${(geo.width / geo.height).toFixed(3)}`;
+const who = (id: string) => speaker(seq.actors.find((a) => a.id === id));
+
+/** A speech bubble whose square corner points back at whoever is talking. */
+function bubble(x: number, y: number, w: number, tail: "left" | "right"): string {
+  const r = BUBBLE_H / 2;
+  const bl = tail === "left" ? 1.5 : r;
+  const br = tail === "right" ? 1.5 : r;
+  return [
+    `M${x + r},${y} H${x + w - r} A${r},${r} 0 0 1 ${x + w},${y + r}`,
+    `V${y + BUBBLE_H - br} A${br},${br} 0 0 1 ${x + w - br},${y + BUBBLE_H}`,
+    `H${x + bl} A${bl},${bl} 0 0 1 ${x},${y + BUBBLE_H - bl} V${y + r} A${r},${r} 0 0 1 ${x + r},${y} z`,
+  ].join(" ");
+}
 ---
 
 <svg
@@ -36,7 +51,7 @@ const cap = `--natural:${geo.width}px`;
       const dy = a.kind === "store" ? 4 : 0;
       const r = 6;
       return (
-        <g class={`actor actor--${a.kind}`} data-actor={a.id}>
+        <g class={`actor who--${speaker(a)}`} data-actor={a.id}>
           <line class="lifeline" x1={cx} x2={cx} y1={PAD + BOX_H} y2={headH} />
           {a.kind === "store" ? (
             <path
@@ -50,7 +65,7 @@ const cap = `--natural:${geo.width}px`;
               y={PAD}
               width={boxW}
               height={BOX_H}
-              rx={a.kind === "device" ? 12 : 3}
+              rx={a.kind === "device" ? 14 : 5}
             />
           )}
           <text class="actor-name" x={cx} y={PAD + dy + (a.sub ? 19 : 27)}>
@@ -79,24 +94,13 @@ const cap = `--natural:${geo.width}px`;
 >
   <title id={titleId}>{tr(lang, "diagram")}</title>
   <desc id={descId}>{names}</desc>
-  <defs>
-    {
-      markers.map((k) => (
-        <marker
-          id={`${seq.id}-mk-${k}`}
-          viewBox="0 0 10 10"
-          refX="9"
-          refY="5"
-          markerWidth="7"
-          markerHeight="7"
-          orient="auto-start-reverse"
-        >
-          <path d="M0,1 L10,5 L0,9 z" class={`mk mk--${k}`} />
-        </marker>
-      ))
-    }
-  </defs>
 
+  {
+    seq.steps.map((_, i) => {
+      const g = geo.arrows[i];
+      return g && <rect class="row" data-step={i} x="0" y={g.y - 27} width={geo.width} height={ROW_H} />;
+    })
+  }
   {
     seq.actors.map((a) => {
       const cx = geo.columns.get(a.id) ?? 0;
@@ -109,48 +113,54 @@ const cap = `--natural:${geo.width}px`;
       const g = geo.arrows[i];
       if (!g) return null;
       const label = pick(lang, s.label);
-      const mid = (g.x1 + g.x2) / 2;
+      const w = textWidth(label, LABEL) + 18;
+      const dir = g.x2 < g.x1 ? -1 : 1;
+      const bx = g.self ? g.x1 + 34 : dir > 0 ? g.x1 + 7 : g.x1 - 7 - w;
+      const by = g.self ? g.y - 14 : g.y - 23;
       return (
         <a
           href={`#${seq.id}-${i + 1}`}
-          class={`step step--${s.kind}`}
+          class={`step step--${s.kind} who--${who(s.from)}`}
           data-step={i}
+          tabindex="-1"
           aria-label={`${tr(lang, "step")} ${i + 1}: ${s.title[lang]}`}
         >
-          <rect class="hit" x="0" y={g.y - 20} width={geo.width} height="40" />
+          <rect class="hit" x="0" y={g.y - 27} width={geo.width} height={ROW_H} />
           {g.self ? (
             <>
-              <path
-                class="arrow"
-                d={`M${g.x1},${g.y - 9} h26 v18 h-24`}
-                marker-end={`url(#${seq.id}-mk-self)`}
-              />
-              <text class="label label--self" x={g.x1 + 34} y={g.y + 4}>
-                {label}
-              </text>
+              <path class="arrow" d={`M${g.x1},${g.y - 14} h24 v18 h-18`} />
+              <path class="head" d={`M${g.x1 + 1},${g.y + 4} l9,-4.5 v9 z`} />
             </>
           ) : (
             <>
               <line
                 class="arrow"
                 x1={g.x1}
-                x2={g.x2}
+                x2={s.kind === "lost" ? g.x2 : g.x2 - dir * 7}
                 y1={g.y}
                 y2={g.y}
-                marker-end={s.kind === "lost" ? undefined : `url(#${seq.id}-mk-${s.kind})`}
               />
-              {s.kind === "lost" && (
+              {s.kind === "lost" ? (
                 <path
                   class="lost-x"
                   d={`M${g.x2 - 6},${g.y - 6} l12,12 M${g.x2 + 6},${g.y - 6} l-12,12`}
                 />
+              ) : (
+                <path
+                  class="head"
+                  d={
+                    `M${g.x2 - dir},${g.y} l${-dir * 9},-4.5 v9 z` +
+                    (s.kind === "push" ? ` M${g.x2 - dir * 9},${g.y} l${-dir * 9},-4.5 v9 z` : "")
+                  }
+                />
               )}
-              <text class="label" x={mid} y={g.y - 7}>
-                {label}
-              </text>
             </>
           )}
-          <text class="num" x="6" y={g.y + 4}>
+          <path class="bubble" d={bubble(bx, by, w, dir > 0 ? "left" : "right")} />
+          <text class="label" x={bx + w / 2} y={by + 13}>
+            {label}
+          </text>
+          <text class="num" x="6" y={g.y - 2}>
             {i + 1}
           </text>
         </a>

@@ -18,12 +18,12 @@ const B: Actor = {
 const GW: Actor = {
   id: "gw",
   name: t("Gateway", "ゲートウェイ"),
-  sub: t("holds connections", "接続を終端"),
+  sub: t("holds connections", "接続を受け持つ"),
   kind: "edge",
 };
 const MSG: Actor = {
   id: "msg",
-  name: t("Messaging", "メッセージサーバー"),
+  name: t("Messaging service", "メッセージサーバー"),
   sub: t("order + delivery", "順序・配送"),
   kind: "service",
 };
@@ -90,6 +90,7 @@ export const overview: Sequence = {
       ),
       payload: `chat_id  | seq  | client_msg_id | sender | body
 c_8f2a   | 1042 | a-7d1c9e      | 31337  | ...`,
+      payloadKind: "stored",
     },
     {
       from: "db",
@@ -211,11 +212,16 @@ export const connection: Sequence = {
   id: "connection",
   actors: [
     B,
-    { id: "dns", name: t("DNS", "DNS"), kind: "external" },
+    {
+      id: "dns",
+      name: t("DNS", "DNS"),
+      sub: t("name → address", "名前 → アドレス"),
+      kind: "external",
+    },
     {
       id: "gw",
       name: t("Gateway", "ゲートウェイ"),
-      sub: t("behind an L4 LB", "L4 LB の先"),
+      sub: t("holds connections", "接続を受け持つ"),
       kind: "edge",
     },
     { id: "auth", name: t("Auth", "認証"), sub: t("token check", "トークン検証"), kind: "service" },
@@ -248,7 +254,7 @@ export const connection: Sequence = {
       to: "gw",
       kind: "request",
       label: "SYN",
-      title: t("TCP three-way handshake", "TCP 3-way handshake"),
+      title: t("Open a TCP connection", "TCP の接続を頼む"),
       body: t(
         "On a mobile network one round trip can take 50–100 ms. The round trips from here to the end of TLS are what you feel between opening the app and seeing new messages.",
         "モバイル回線だと往復 1 回で 50〜100ms かかることもある。ここから TLS 完了までの往復回数が、アプリを開いてからメッセージが流れ始めるまでの時間になる。",
@@ -259,7 +265,7 @@ export const connection: Sequence = {
       to: "b",
       kind: "response",
       label: "SYN-ACK",
-      title: t("TCP three-way handshake", "TCP 3-way handshake"),
+      title: t("The gateway agrees", "ゲートウェイが応じる"),
       body: t(
         "The server sets aside buffers for the connection.",
         "サーバー側も接続用のバッファを確保する。",
@@ -341,6 +347,7 @@ export const connection: Sequence = {
         "userId → (ゲートウェイ ID, 接続 ID) を共有ストアに書く。メッセージを配るときはこの表を見て、どのゲートウェイに投げればいいかを決める。",
       ),
       payload: "SET session:31337:ios-2 = gw-17/conn-88412  EX 300",
+      payloadKind: "stored",
     },
     {
       from: "gw",
@@ -397,6 +404,7 @@ export const connection: Sequence = {
         "1 秒、2 秒、4 秒…と間隔を伸ばし、さらにランダムなずれ (ジッタ) を足す。ゲートウェイが再起動したとき、数百万台が同じ瞬間に再接続してくるのを防ぐため。",
       ),
       payload: "delay = min(cap, base * 2^attempt) * random(0.5, 1.0)",
+      payloadKind: "calc",
     },
   ],
 };
@@ -471,6 +479,7 @@ export const retry: Sequence = {
  WHERE chat_id = 'c_8f2a'
    AND sender = 31337
    AND client_msg_id = 'a-7d1c9e';`,
+      payloadKind: "query",
     },
     {
       from: "db",
@@ -567,8 +576,8 @@ apns-push-type: alert
       label: "SYNC since=1038",
       title: t("Resume from the cursor", "前回の続きから取り直す"),
       body: t(
-        'The app reconnects (previous chapter) and sends its cursor. The server only has to return what comes after 1038. That\'s much harder to get wrong than "send me my unread messages".',
-        "接続を張り直し (前の章の流れ)、手元のカーソルを渡す。サーバーは 1038 より後ろを返すだけでいい。「未読をすべて送る」より取りこぼしが起きにくい。",
+        'The app reconnects (chapter 2) and sends its cursor. The server only has to return what comes after 1038. That\'s much harder to get wrong than "send me my unread messages".',
+        "接続を張り直し (第 2 章の流れ)、手元のカーソルを渡す。サーバーは 1038 より後ろを返すだけでいい。「未読をすべて送る」より取りこぼしが起きにくい。",
       ),
       payload: `{ "op": "SYNC", "cursor": { "c_8f2a": 1038 } }`,
     },
@@ -673,6 +682,7 @@ export const e2ee: Sequence = {
       ),
       payload: `shared = X25519(priv_A, pub_B)
 key    = KDF(shared, salt, "message")`,
+      payloadKind: "calc",
     },
     {
       from: "a",
@@ -686,6 +696,7 @@ key    = KDF(shared, salt, "message")`,
       ),
       payload: `nonce = random(12)
 ct, tag = AES-256-GCM(key, nonce, plaintext, aad=header)`,
+      payloadKind: "calc",
     },
     {
       from: "a",
@@ -798,7 +809,7 @@ export const group: Sequence = {
       to: "b",
       kind: "push",
       label: "EVENT seq=88",
-      title: t("Online members get it now", "オンラインの人にはすぐ"),
+      title: t("B is online and gets it now", "オンラインの B にはすぐ届く"),
       body: t("Pushed down B's connection.", "B の接続に押し込む。"),
     },
     {
@@ -806,7 +817,7 @@ export const group: Sequence = {
       to: "c",
       kind: "push",
       label: "EVENT seq=88",
-      title: t("Online members get it now", "オンラインの人にはすぐ"),
+      title: t("So does C", "C にもすぐ届く"),
       body: t("And C's.", "C にも。"),
     },
     {
@@ -875,6 +886,7 @@ export const media: Sequence = {
       payload: `fileKey = random(32)
 blob    = AES-256-GCM(fileKey, image)
 digest  = SHA-256(blob)`,
+      payloadKind: "calc",
     },
     {
       from: "a",

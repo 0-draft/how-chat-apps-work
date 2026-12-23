@@ -26,7 +26,7 @@ const T = {
     clear: "Clear",
     empty: "Nothing on the wire yet. Send something.",
     positions: (s: State) =>
-      `delivered up to: A=${s.delivered.A} B=${s.delivered.B} · read up to: A=${s.read.A} B=${s.read.B}`,
+      `delivered up to: A=${s.delivered.A} B=${s.delivered.B} / read up to: A=${s.read.A} B=${s.read.B}`,
     status: { sending: "Sending", sent: "Sent", delivered: "Delivered", read: "Read" },
     cols: ["seq", "clientMsgId", "from", "body"],
   },
@@ -43,7 +43,7 @@ const T = {
     clear: "クリア",
     empty: "まだ何も流れていない。何か送ってみて。",
     positions: (s: State) =>
-      `配信済み位置 A=${s.delivered.A} B=${s.delivered.B} ・ 既読位置 A=${s.read.A} B=${s.read.B}`,
+      `配信済み位置 A=${s.delivered.A} B=${s.delivered.B} / 既読位置 A=${s.read.A} B=${s.read.B}`,
     status: { sending: "送信中", sent: "送信済み", delivered: "配信済み", read: "既読" },
     cols: ["seq", "clientMsgId", "from", "本文"],
   },
@@ -79,7 +79,7 @@ const statusLabel = (s: Status) => t.status[s];
   <div class="sim-stage">
     {#each users as u (u)}
       {@const c = state.clients[u]}
-      <section class="phone" class:is-offline={!c.online} data-user={u} aria-label={u}>
+      <section class="phone who--{u.toLowerCase()}" class:is-offline={!c.online} data-user={u} aria-label={u}>
         <header class="phone-bar">
           <strong>{u}</strong>
           <label class="switch">
@@ -94,7 +94,7 @@ const statusLabel = (s: Status) => t.status[s];
         </header>
         <ol class="bubbles" aria-live="polite" aria-relevant="additions">
           {#each c.bubbles as b (b.clientId)}
-            <li class={b.from === u ? "mine" : "theirs"}>
+            <li class="{b.from === u ? "mine" : "theirs"} who--{b.from.toLowerCase()}">
               <span class="bubble">{b.text}</span>
               {#if b.from === u}
                 <small data-status={b.status}>{statusLabel(b.status)}</small>

@@ -2,13 +2,13 @@
 import { getCollection, render } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { LANGS, type Lang, NATIVE_NAME, tr } from "../i18n/ui";
-import { sequences } from "../lib/sequences";
 import AppsCompare from "./AppsCompare.astro";
 import ArchitectureMap from "./ArchitectureMap.astro";
 import HeroReceipt from "./HeroReceipt.astro";
 import Legend from "./Legend.astro";
 import SequenceChapter from "./SequenceChapter.astro";
 import Simulator from "./Simulator.svelte";
+import Terms from "./Terms.astro";
 
 interface Props {
   lang: Lang;
@@ -25,19 +25,13 @@ const chapters = await Promise.all(
     Content: (await render(e)).Content,
   })),
 );
-const frames = (c: (typeof chapters)[number]) => (c.seq ? sequences[c.seq].steps.length : 0);
-const chapterMeta = (c: (typeof chapters)[number]) => {
-  const n = frames(c);
-  if (lang === "ja") return n ? `第 ${c.number} 章・${n} ステップ` : `第 ${c.number} 章`;
-  return n ? `Chapter ${c.number} · ${n} steps` : `Chapter ${c.number}`;
-};
 const heroLines = tr(lang, "heroTitle").split("\n");
 const repo = "https://github.com/0-draft/how-chat-apps-work";
 ---
 
 <header class="masthead">
   <div class="masthead-top">
-    <p class="kicker">{tr(lang, "kicker")}</p>
+    <p class="site-name">{tr(lang, "siteTitle")}</p>
     <nav class="langs" aria-label="Language">
       {
         LANGS.map((l) => (
@@ -83,12 +77,15 @@ const repo = "https://github.com/0-draft/how-chat-apps-work";
     {
       chapters.map((c) => (
         <section class={`chapter chapter--${c.kind}`} id={c.anchor} aria-labelledby={`${c.anchor}-h`}>
-          <header class="chapter-head">
-            <p class="chapter-meta">{chapterMeta(c)}</p>
-            <h2 id={`${c.anchor}-h`}>{c.title}</h2>
-          </header>
-          <div class="prose">
-            <c.Content />
+          <h2 id={`${c.anchor}-h`}>
+            <span class="badge">{c.number}</span>
+            <span>{c.title}</span>
+          </h2>
+          <div class="intro">
+            <div class="prose">
+              <c.Content />
+            </div>
+            {c.kind === "seq" && c.seq && <Terms seq={c.seq} lang={lang} />}
           </div>
           {c.kind === "map" && (
             <>
@@ -108,7 +105,7 @@ const repo = "https://github.com/0-draft/how-chat-apps-work";
 <footer class="colophon">
   <p>{tr(lang, "footer")}</p>
   <p>
-    <a href={repo}>{tr(lang, "editOnGitHub")}</a> · {tr(lang, "license")}
+    <a href={repo}>{tr(lang, "editOnGitHub")}</a>. {tr(lang, "license")}
   </p>
 </footer>
 
