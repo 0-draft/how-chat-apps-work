@@ -46,8 +46,8 @@ export function layout(seq: Sequence): Layout {
   };
 }
 
-const NARROW = /[\s.,:;…'"|!()[\]ijlrtf1]/;
-const FULL = /[\u2e80-\u9fff\uff00-\uffef]/;
+const NARROW = /[\s.,:;'"|!()[\]ijlrtf1]/;
+const FULL = /[…\u2e80-\u9fff\uff00-\uffef]/;
 
 /** Rough text width, so bubbles can be sized at build time. Errs on the wide side. */
 export function textWidth(text: string, size: number): number {

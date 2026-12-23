@@ -509,6 +509,11 @@ h2 {
 
 /* boxes, shared by the map and the sequence diagrams */
 
+/* Scaled-down labels keep their exact proportions instead of rounding each glyph up. */
+:is(.seq-heads, .seq-svg, .map) text {
+  text-rendering: geometricPrecision;
+}
+
 .actor-box {
   fill: var(--fill);
   stroke: var(--line);
@@ -529,7 +534,7 @@ h2 {
 
 /* The longest Japanese names fill the box; a size down keeps them inside. */
 :lang(ja) :is(.seq-heads, .map-tall) .actor-name {
-  font-size: 11.5px;
+  font-size: 11px;
 }
 
 :lang(ja) :is(.seq-heads, .map-tall) .actor-sub {
