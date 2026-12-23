@@ -8,75 +8,205 @@ interface Props {
 const { lang } = Astro.props;
 const L = {
   en: {
-    a: "Phone A",
-    b: "Phone B",
-    local: "app + local DB",
+    a: "A's phone",
+    b: "B's phone",
+    local: "app + its own database",
     gw: "Gateway",
-    gwSub: "millions of connections",
+    gwSub: "holds connections",
     msg: "Messaging service",
-    msgSub: "assigns seq, delivers",
+    msgSub: "orders and delivers",
     db: "Storage",
     dbSub: "chat log",
     push: "APNs / FCM",
-    pushSub: "OS push",
-    media: "Object store / CDN",
-    always: "always on",
-    wake: "wakes a sleeping phone",
-    direct: "files go direct",
-    caption: "Thick lines stay open. Dashed lines are used only when needed.",
+    pushSub: "OS push service",
+    media: "Object store",
+    mediaSub: "photos, videos",
+    ours: "The app's own servers",
+    always: "always open",
+    wake: "wakes B's phone when the app is closed",
+    wakeShort: "wakes B",
+    direct: "big files go straight to the store",
+    directShort: "big files",
+    caption: "Thick lines stay open. Thin lines are used only when needed.",
     title: "How the pieces of a chat app connect",
   },
   ja: {
-    a: "端末 A",
-    b: "端末 B",
-    local: "アプリ + ローカル DB",
+    a: "A の端末",
+    b: "B の端末",
+    local: "アプリ + 手元の DB",
     gw: "ゲートウェイ",
-    gwSub: "数百万本の接続",
+    gwSub: "接続を受け持つ",
     msg: "メッセージサーバー",
-    msgSub: "seq を振る・配る",
+    msgSub: "順番を決めて届ける",
     db: "ストレージ",
     dbSub: "チャットログ",
     push: "APNs / FCM",
     pushSub: "OS のプッシュ通知",
-    media: "オブジェクトストレージ / CDN",
-    always: "常時接続",
-    wake: "寝ている端末を起こす",
-    direct: "ファイルは直接置く",
-    caption: "太線は張りっぱなしの接続。点線は必要なときだけ使う経路。",
+    media: "オブジェクトストレージ",
+    mediaSub: "画像や動画",
+    ours: "アプリのサーバー",
+    always: "つなぎっぱなし",
+    wake: "アプリを閉じている B の端末を起こす",
+    wakeShort: "B を起こす",
+    direct: "大きいファイルは直接置く",
+    directShort: "ファイル",
+    caption: "太線はつなぎっぱなしの接続。細線は必要なときだけ使う経路。",
     title: "チャットアプリの構成",
   },
 }[lang];
+
+type Box = [x: number, y: number, w: number, h: number];
+type Label = { x: number; y: number; text: string; anchor?: "end" | "middle" };
+interface View {
+  id: string;
+  size: [number, number];
+  ours: Box;
+  oursLabel: Label;
+  boxes: Record<"a" | "b" | "gw" | "msg" | "db" | "media" | "push", Box>;
+  live: string[];
+  thin: string[];
+  labels: Label[];
+}
+
+const views: View[] = [
+  {
+    id: "wide",
+    size: [880, 392],
+    ours: [300, 8, 572, 282],
+    oursLabel: { x: 322, y: 268, text: L.ours },
+    boxes: {
+      a: [8, 40, 164, 72],
+      b: [8, 236, 164, 72],
+      gw: [324, 142, 144, 72],
+      msg: [508, 142, 180, 72],
+      db: [728, 142, 124, 72],
+      media: [508, 26, 180, 72],
+      push: [508, 318, 180, 66],
+    },
+    live: ["M172,92 C250,96 250,164 324,168", "M172,256 C250,252 250,192 324,188"],
+    thin: [
+      "M172,62 H506",
+      "M468,178 H506",
+      "M688,178 H726",
+      "M598,214 V316",
+      "M508,351 C380,351 260,330 176,294",
+    ],
+    labels: [
+      { x: 174, y: 183, text: L.always },
+      { x: 186, y: 52, text: L.direct },
+      { x: 490, y: 374, text: L.wake, anchor: "end" },
+    ],
+  },
+  {
+    id: "tall",
+    size: [360, 556],
+    ours: [8, 124, 324, 330],
+    oursLabel: { x: 170, y: 442, text: L.ours, anchor: "middle" },
+    boxes: {
+      a: [8, 6, 158, 62],
+      b: [194, 6, 158, 62],
+      gw: [92, 146, 156, 62],
+      msg: [92, 246, 156, 62],
+      db: [178, 350, 112, 70],
+      media: [18, 350, 150, 70],
+      push: [168, 484, 156, 62],
+    },
+    live: ["M104,68 L148,146", "M236,68 L192,146"],
+    thin: [
+      "M40,68 V348",
+      "M170,208 V244",
+      "M206,308 L224,348",
+      "M248,278 C300,278 311,310 311,350 V482",
+      "M324,515 C340,515 346,500 346,480 V72",
+    ],
+    labels: [
+      { x: 170, y: 94, text: L.always, anchor: "middle" },
+      { x: 46, y: 232, text: L.directShort },
+      { x: 338, y: 112, text: L.wakeShort, anchor: "end" },
+    ],
+  },
+];
+
+const nodes = [
+  { id: "a", who: "a", shape: "phone", name: L.a, sub: L.local },
+  { id: "b", who: "b", shape: "phone", name: L.b, sub: L.local },
+  { id: "gw", who: "server", shape: "box", name: L.gw, sub: L.gwSub },
+  { id: "msg", who: "server", shape: "box", name: L.msg, sub: L.msgSub },
+  { id: "db", who: "server", shape: "drum", name: L.db, sub: L.dbSub },
+  { id: "media", who: "server", shape: "drum", name: L.media, sub: L.mediaSub },
+  { id: "push", who: "outside", shape: "box", name: L.push, sub: L.pushSub },
+] as const;
+const drum = ([x, y, w, h]: Box) =>
+  `M${x},${y + 7} a${w / 2},7 0 0,1 ${w},0 v${h - 14} a${w / 2},7 0 0,1 ${-w},0 z M${x},${y + 7} a${w / 2},7 0 0,0 ${w},0`;
 ---
 
 <figure class="map">
-  <div class="map-scroll" tabindex="0" role="region" aria-label={L.title}>
-    <svg viewBox="0 0 720 300" role="img" aria-labelledby="map-title">
-      <title id="map-title">{L.title}</title>
-      <defs>
-        <marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0,1 L10,5 L0,9 z" class="mk" />
-        </marker>
-      </defs>
-      <path class="edge edge--live" d="M126,92 C160,92 170,140 196,140" />
-      <path class="edge edge--live" d="M126,222 C160,222 170,170 196,170" />
-      <path class="edge" d="M316,150 H384" marker-end="url(#map-arrow)" />
-      <path class="edge" d="M506,150 H574" marker-end="url(#map-arrow)" />
-      <path class="edge edge--dash" d="M446,190 V230" marker-end="url(#map-arrow)" />
-      <path class="edge edge--dash" d="M386,258 C250,258 180,250 128,236" marker-end="url(#map-arrow)" />
-      <path class="edge edge--dash" d="M126,76 C220,30 330,40 384,40" marker-end="url(#map-arrow)" />
-
-      <g class="node node--device"><rect x="16" y="60" width="110" height="64" rx="14" /><text x="71" y="90">{L.a}</text><text x="71" y="108" class="sub">{L.local}</text></g>
-      <g class="node node--device"><rect x="16" y="190" width="110" height="64" rx="14" /><text x="71" y="220">{L.b}</text><text x="71" y="238" class="sub">{L.local}</text></g>
-      <g class="node node--edge"><rect x="196" y="110" width="120" height="80" rx="3" /><text x="256" y="146">{L.gw}</text><text x="256" y="164" class="sub">{L.gwSub}</text></g>
-      <g class="node node--service"><rect x="386" y="110" width="120" height="80" rx="3" /><text x="446" y="146">{L.msg}</text><text x="446" y="164" class="sub">{L.msgSub}</text></g>
-      <g class="node node--store"><path d="M576,118 a60,8 0 0,1 120,0 v64 a60,8 0 0,1 -120,0 z M576,118 a60,8 0 0,0 120,0" /><text x="636" y="160">{L.db}</text><text x="636" y="178" class="sub">{L.dbSub}</text></g>
-      <g class="node node--external"><rect x="386" y="232" width="120" height="52" rx="3" /><text x="446" y="256">{L.push}</text><text x="446" y="272" class="sub">{L.pushSub}</text></g>
-      <g class="node node--store"><path d="M386,22 a60,8 0 0,1 120,0 v40 a60,8 0 0,1 -120,0 z M386,22 a60,8 0 0,0 120,0" /><text x="446" y="54">{L.media}</text></g>
-
-      <text x="150" y="80" class="edge-label">{L.always}</text>
-      <text x="200" y="282" class="edge-label">{L.wake}</text>
-      <text x="220" y="30" class="edge-label">{L.direct}</text>
-    </svg>
-  </div>
+  {
+    views.map((v) => (
+      <svg
+        class={`map-${v.id}`}
+        viewBox={`0 0 ${v.size[0]} ${v.size[1]}`}
+        role="img"
+        aria-labelledby={`map-title-${v.id}`}
+      >
+        <title id={`map-title-${v.id}`}>{L.title}</title>
+        <defs>
+          <marker
+            id={`map-arrow-${v.id}`}
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto"
+          >
+            <path d="M0,1 L10,5 L0,9 z" class="map-head" />
+          </marker>
+        </defs>
+        <rect
+          class="map-ours"
+          x={v.ours[0]}
+          y={v.ours[1]}
+          width={v.ours[2]}
+          height={v.ours[3]}
+          rx="22"
+        />
+        <text class="map-ours-label" x={v.oursLabel.x} y={v.oursLabel.y} text-anchor={v.oursLabel.anchor}>
+          {v.oursLabel.text}
+        </text>
+        {v.live.map((d) => (
+          <path class="edge edge--live" d={d} />
+        ))}
+        {v.thin.map((d) => (
+          <path class="edge" d={d} marker-end={`url(#map-arrow-${v.id})`} />
+        ))}
+        {nodes.map((n) => {
+          const box = v.boxes[n.id];
+          const [x, y, w, h] = box;
+          const dy = n.shape === "drum" ? 4 : 0;
+          return (
+            <g class={`actor who--${n.who}`}>
+              {n.shape === "drum" ? (
+                <path class="actor-box" d={drum(box)} />
+              ) : (
+                <rect class="actor-box" x={x} y={y} width={w} height={h} rx={n.shape === "phone" ? 18 : 6} />
+              )}
+              <text class="actor-name" x={x + w / 2} y={y + h / 2 - 3 + dy}>
+                {n.name}
+              </text>
+              <text class="actor-sub" x={x + w / 2} y={y + h / 2 + 14 + dy}>
+                {n.sub}
+              </text>
+            </g>
+          );
+        })}
+        {v.labels.map((l) => (
+          <text class="edge-label" x={l.x} y={l.y} text-anchor={l.anchor}>
+            {l.text}
+          </text>
+        ))}
+      </svg>
+    ))
+  }
   <figcaption>{L.caption}</figcaption>
 </figure>

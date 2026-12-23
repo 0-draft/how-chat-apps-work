@@ -11,6 +11,9 @@ export interface Actor {
 
 export type StepKind = "request" | "response" | "push" | "lost" | "self";
 
+/** What a step's code sample shows: data being sent, a stored row, a query, or a calculation. */
+export type PayloadKind = "wire" | "stored" | "query" | "calc";
+
 export interface Step {
   from: string;
   to: string;
@@ -19,6 +22,8 @@ export interface Step {
   title: L10n;
   body: L10n;
   payload?: string;
+  /** Defaults to "wire". */
+  payloadKind?: PayloadKind;
 }
 
 export interface Sequence {

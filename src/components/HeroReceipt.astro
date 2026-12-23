@@ -9,26 +9,28 @@ const { lang } = Astro.props;
 const L = {
   en: {
     text: "Dinner at 7?",
-    note: "Timings are illustrative.",
-    label: "One message, as the sender sees it and as the wire sees it",
+    note: "Timings are illustrative. Pick a line to open that step.",
+    label: "One message, as the sender sees it and as the servers see it",
+    cols: ["Time", "A's screen says", "What was sent"],
     rows: [
-      { t: "+0 ms", frame: "SEND", status: "Sending", step: 1 },
-      { t: "+41 ms", frame: "ACK seq=1042", status: "Sent", step: 5 },
-      { t: "+63 ms", frame: "EVENT → B", status: "Sent", step: 6 },
-      { t: "+88 ms", frame: "DELIVERED", status: "Delivered", step: 9 },
-      { t: "+3.2 s", frame: "READ_RECEIPT", status: "Read", step: 12 },
+      { t: "+0 ms", frame: "SEND", status: "Sending", who: "a", step: 1 },
+      { t: "+41 ms", frame: "ACK seq=1042", status: "Sent", who: "server", step: 5 },
+      { t: "+63 ms", frame: "EVENT → B", status: "Sent", who: "server", step: 6 },
+      { t: "+88 ms", frame: "DELIVERED", status: "Delivered", who: "server", step: 9 },
+      { t: "+3.2 s", frame: "READ_RECEIPT", status: "Read", who: "server", step: 12 },
     ],
   },
   ja: {
     text: "7 時に駅前でいい?",
-    note: "時間は一例。",
+    note: "時間は一例。行を選ぶと、そのステップを開く。",
     label: "1 通のメッセージを、送った側の画面と通信の両方から見る",
+    cols: ["時間", "A の画面", "流れたもの"],
     rows: [
-      { t: "+0 ms", frame: "SEND", status: "送信中", step: 1 },
-      { t: "+41 ms", frame: "ACK seq=1042", status: "送信済み", step: 5 },
-      { t: "+63 ms", frame: "EVENT → B", status: "送信済み", step: 6 },
-      { t: "+88 ms", frame: "DELIVERED", status: "配信済み", step: 9 },
-      { t: "+3.2 s", frame: "READ_RECEIPT", status: "既読", step: 12 },
+      { t: "+0 ms", frame: "SEND", status: "送信中", who: "a", step: 1 },
+      { t: "+41 ms", frame: "ACK seq=1042", status: "送信済み", who: "server", step: 5 },
+      { t: "+63 ms", frame: "EVENT → B", status: "送信済み", who: "server", step: 6 },
+      { t: "+88 ms", frame: "DELIVERED", status: "配信済み", who: "server", step: 9 },
+      { t: "+3.2 s", frame: "READ_RECEIPT", status: "既読", who: "server", step: 12 },
     ],
   },
 }[lang];
@@ -36,23 +38,33 @@ const statuses = [...new Set(L.rows.map((r) => r.status))];
 ---
 
 <figure class="receipt" aria-label={L.label}>
-  <div class="receipt-phone">
-    <p class="receipt-bubble">{L.text}</p>
+  <div class="receipt-chat">
+    <p class="receipt-bubble who--a">{L.text}</p>
     <p class="receipt-status" aria-hidden="true">
       {statuses.map((s, i) => <span style={`--i:${i}`}>{s}</span>)}
     </p>
   </div>
-  <ol class="receipt-log">
-    {
-      L.rows.map((r, i) => (
-        <li style={`--i:${i}`}>
-          <time>{r.t}</time>
-          <a href={`#overview-${r.step}`}>
-            <code>{r.frame}</code>
-          </a>
-        </li>
-      ))
-    }
-  </ol>
+  <table class="receipt-log">
+    <thead>
+      <tr>
+        {L.cols.map((c) => <th scope="col">{c}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {
+        L.rows.map((r) => (
+          <tr>
+            <td>{r.t}</td>
+            <td>{r.status}</td>
+            <td>
+              <a class={`tag who--${r.who}`} href={`#overview-${r.step}`}>
+                {r.frame}
+              </a>
+            </td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
   <figcaption>{L.note}</figcaption>
 </figure>

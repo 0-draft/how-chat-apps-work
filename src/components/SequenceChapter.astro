@@ -2,6 +2,7 @@
 import { type Lang, pick, tr } from "../i18n/ui";
 import { layout } from "../lib/layout";
 import { type SequenceId, sequences } from "../lib/sequences";
+import { speaker } from "../lib/speaker";
 import SequenceFigure from "./SequenceFigure.astro";
 
 interface Props {
@@ -13,12 +14,13 @@ const { seq: id, lang } = Astro.props;
 const seq = sequences[id];
 const geo = layout(seq);
 const arrows = JSON.stringify(geo.arrows.map((a, i) => ({ ...a, kind: seq.steps[i]?.kind })));
+const actor = (key: string) => seq.actors.find((a) => a.id === key);
 ---
 
-<seq-player data-seq={id} data-arrows={arrows} data-mode="static">
+<seq-player data-seq={id} data-arrows={arrows}>
   <div class="scrolly">
-    <figure class="stage" tabindex="0" aria-label={tr(lang, "diagram")}>
-      <div class="stage-canvas">
+    <figure class="stage" tabindex="-1" aria-label={tr(lang, "diagram")}>
+      <div class="stage-canvas" tabindex="0" role="group" aria-label={tr(lang, "diagram")}>
         <SequenceFigure seq={seq} lang={lang} />
       </div>
       <div class="stage-bar">
@@ -35,7 +37,8 @@ const arrows = JSON.stringify(geo.arrows.map((a, i) => ({ ...a, kind: seq.steps[
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
         </button>
         <span class="stage-count" aria-hidden="true">1 / {seq.steps.length}</span>
-        <button type="button" class="ctl" data-act="next" aria-label={tr(lang, "next")}>
+        <button type="button" class="ctl ctl--next" data-act="next">
+          <span>{tr(lang, "next")}</span>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
         </button>
       </div>
@@ -44,23 +47,33 @@ const arrows = JSON.stringify(geo.arrows.map((a, i) => ({ ...a, kind: seq.steps[
     <ol class="cards">
       {
         seq.steps.map((s, i) => {
-          const from = seq.actors.find((a) => a.id === s.from)?.name[lang];
-          const to = seq.actors.find((a) => a.id === s.to)?.name[lang];
+          const from = actor(s.from)?.name[lang];
+          const to = actor(s.to)?.name[lang];
           return (
-            <li class={`card card--${s.kind}`} id={`${id}-${i + 1}`} data-step={i}>
-              <p class="card-meta">
-                <span class="card-no">{i + 1}</span>
-                <span class="card-route">{s.from === s.to ? from : `${from} → ${to}`}</span>
-                <code class="card-label">{pick(lang, s.label)}</code>
-              </p>
-              <h3>{s.title[lang]}</h3>
-              <p class="card-body">{s.body[lang]}</p>
-              {s.payload && (
-                <details class="wire" open>
-                  <summary>{tr(lang, "payload")}</summary>
-                  <pre tabindex="0"><code>{s.payload}</code></pre>
-                </details>
-              )}
+            <li
+              class={`card card--${s.kind} who--${speaker(actor(s.from))}`}
+              id={`${id}-${i + 1}`}
+              data-step={i}
+            >
+              <h3>
+                <a href={`#${id}-${i + 1}`}>
+                  <span class="card-no">{i + 1}</span>
+                  <span class="card-title">{s.title[lang]}</span>
+                </a>
+              </h3>
+              <div class="card-more">
+                <p class="card-meta">
+                  <span class="card-route">{s.from === s.to ? from : `${from} → ${to}`}</span>
+                  <span class="tag">{pick(lang, s.label)}</span>
+                </p>
+                <p class="card-body">{s.body[lang]}</p>
+                {s.payload && (
+                  <div class="wire">
+                    <p>{tr(lang, s.payloadKind ?? "wire")}</p>
+                    <pre tabindex="0"><code>{s.payload}</code></pre>
+                  </div>
+                )}
+              </div>
             </li>
           );
         })

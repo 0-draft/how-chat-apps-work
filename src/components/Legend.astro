@@ -1,38 +1,58 @@
 ---
-import { type Lang, pairs, tr } from "../i18n/ui";
+import { type Lang, list, tr } from "../i18n/ui";
 
 interface Props {
   lang: Lang;
 }
 
 const { lang } = Astro.props;
+const speakers = ["a", "b", "c", "server", "outside"] as const;
 const kinds = ["request", "response", "push", "lost", "self"] as const;
-const items = pairs(lang, "legend");
+const who = list(lang, "speakers");
+const how = list(lang, "legend");
 ---
 
 <aside class="legend" aria-labelledby="legend-title">
   <h3 id="legend-title">{tr(lang, "legendTitle")}</h3>
-  <ul>
-    {
-      kinds.map((k, i) => (
-        <li class={`legend-item legend-item--${k}`}>
-          <svg viewBox="0 0 48 12" aria-hidden="true">
-            {k === "self" ? (
-              <path class="arrow" d="M8,2 h18 v8 h-16" />
-            ) : (
-              <line class="arrow" x1="2" x2={k === "lost" ? 30 : 44} y1="6" y2="6" />
-            )}
-            {k === "lost" ? (
-              <path class="lost-x" d="M27,1 l8,8 M35,1 l-8,8" />
-            ) : (
-              <path class="head" d={k === "self" ? "M10,7 L4,10 L10,13 z" : "M38,2 L46,6 L38,10 z"} />
-            )}
-          </svg>
-          <b>{items[i]?.[0]}</b>
-          <span>{items[i]?.[1]}</span>
-        </li>
-      ))
-    }
-  </ul>
+  <div class="legend-cols">
+    <div>
+      <h4>{tr(lang, "legendWho")}</h4>
+      <ul>
+        {
+          speakers.map((s, i) => (
+            <li>
+              <span class={`chip who--${s}`} aria-hidden="true" />
+              {who[i]}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <div>
+      <h4>{tr(lang, "legendHow")}</h4>
+      <ul>
+        {
+          kinds.map((k, i) => (
+            <li>
+              <svg class={`legend-line step--${k} who--server`} viewBox="0 0 52 14" aria-hidden="true">
+                {k === "self" ? (
+                  <path class="arrow" d="M12,2 h20 v9 h-18" />
+                ) : (
+                  <line class="arrow" x1="2" x2={k === "lost" ? 30 : 46} y1="7" y2="7" />
+                )}
+                {k === "lost" && <path class="lost-x" d="M25,2 l10,10 M35,2 l-10,10" />}
+                {k === "self" && <path class="head" d="M10,11 l8,-4 v8 z" />}
+                {(k === "request" || k === "response") && (
+                  <path class="head" d="M50,7 l-9,-4.5 v9 z" />
+                )}
+                {k === "push" && <path class="head" d="M50,7 l-9,-4.5 v9 z M41,7 l-9,-4.5 v9 z" />}
+              </svg>
+              {how[i]}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
   <p class="legend-keys">{tr(lang, "keys")}</p>
 </aside>
