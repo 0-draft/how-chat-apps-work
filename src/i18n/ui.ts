@@ -40,8 +40,8 @@ export const ui = {
     ja: "送る・頼む|返事が戻る|頼まれなくてもサーバーから送る|送ったが途中で消えた|箱の中での処理",
   },
   keys: {
-    en: "Step with the buttons or the ← → keys, or pick any step from the list or the diagram. An outlined bubble hasn't been sent yet. After chapter 2 the gateway is left out to keep the diagrams small; everything between a phone and a server still passes through it.",
-    ja: "ボタンか ← → キーで 1 つずつ進む。一覧や図から好きなステップに飛んでもいい。枠だけの吹き出しは、まだ送られていないもの。第 3 章からは図を小さくするためにゲートウェイを省くが、端末とサーバーのやりとりは実際にはすべてここを通る。",
+    en: "Step with the buttons or the ← → keys, or pick any step from the list or the diagram. An outlined bubble is a step you haven't reached yet. After chapter 2 the gateway is left out to keep the diagrams small; everything between a phone and a server still passes through it.",
+    ja: "ボタンか ← → キーで 1 つずつ進む。一覧や図から好きなステップに飛んでもいい。枠だけの吹き出しは、まだ進んでいないステップ。第 3 章からは図を小さくするためにゲートウェイを省くが、端末とサーバーのやりとりは実際にはすべてここを通る。",
   },
   sources: { en: "Sources", ja: "出典" },
   footer: {
