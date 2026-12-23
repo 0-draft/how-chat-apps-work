@@ -152,8 +152,8 @@ export const terms: Record<SequenceId, Term[]> = {
     ),
     term(
       { en: "signed URL", ja: "署名付き URL" },
-      "a link that allows one upload for a short time",
-      "短い時間だけアップロードを許可するリンク",
+      "a link that lets whoever holds it upload this file, for a short time only",
+      "持っている人だけが、短い時間だけこのファイルをアップロードできるリンク",
     ),
     same(
       "blob",
